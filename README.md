@@ -8,6 +8,23 @@ This browser app helps a reviewer inspect how closely published abstracts answer
 
 > For research demonstrations only. Do not enter patient details or use the output to make clinical decisions. Search terms leave the device and go to Europe PMC. Model requests go to local Ollama.
 
+## Interface walkthrough
+
+**1. Enter a question**  
+The search form starts with an example question about exercise and diabetes prevention.
+
+![V4 search form with the research question and Europe PMC search button](docs/search.png)
+
+**2. Compare studies**  
+The offline example uses two fictional walking and sleep studies. The excerpts come from the demo abstracts. No AI summary has been generated in this screenshot.
+
+![Two fictional studies compared by study design and population](docs/comparison.png)
+
+**3. Check a source**  
+Expand the abstract to see why a missing comparison group matters before marking a claim as supported.
+
+![Fictional walking diary abstract expanded with the reference check pending](docs/source.png)
+
 ## Run locally
 
 Use Python 3.10 or later and [Ollama](https://ollama.com/download). The Python server uses only standard library modules. Open a terminal in the folder containing `start.py`.
