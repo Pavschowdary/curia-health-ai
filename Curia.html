@@ -1,0 +1,74 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Curia Health | Evidence review</title>
+<style>
+body{margin:5vh auto;padding:0 5%;max-width:810px;background:#eef5f4;color:#163747;font:16px/1.55 system-ui}button:disabled{opacity:.5}article{border-left:5px solid #16897b}#status{font-weight:600}header{display:flex;justify-content:space-between;align-items:center}b,a,small{color:#006960}small{font-weight:bold;letter-spacing:1px}h1{font:normal clamp(34px,6vw,52px) Georgia;margin-bottom:12px}section,article{background:white;border:1px solid #cee0df;border-radius:17px;padding:24px;margin:18px 0}textarea,button,select{font:inherit;border:1px solid #aec6c7;border-radius:9px;padding:11px}textarea{width:100%;box-sizing:border-box;margin:9px 0}button{background:#00685f;color:white;cursor:pointer;margin:5px 4px 5px 0}button+button{background:white;color:#00685f}p{margin:8px 0 14px}h2,h3{line-height:1.25;margin:10px 0}#status{color:#805213}article{overflow-wrap:anywhere}@media print{button,form,#status{display:none}body{margin:0}article{break-inside:avoid}textarea{display:none}}
+table{width:100%;font-size:clamp(11px,2vw,14px);border-collapse:collapse;overflow-wrap:anywhere}th,td{padding:6px;text-align:left;border-bottom:1px solid #ccdedd}th{background:#164753;color:white}tr:nth-child(even){background:#eff7f6}</style>
+<header><b>✚ &nbsp; Curia Health</b><small>AI RESEARCH · V4</small></header>
+<h1>Evidence review</h1>
+<p>Screen up to 30 records by keyword and review up to five matches. Keyword rules exclude likely protocols and flag adult relevance imperfectly. Verify ages, outcomes and quality manually. Research use only. Do not enter patient details.</p>
+<section><form id=f><label for=q><b>Research question or keywords</b></label><textarea required id=q rows=2>Does regular physical exercise reduce the risk of type 2 diabetes in adults?</textarea>
+<button>Search Europe PMC ↗</button><button type=button id=demo>Try offline example</button>
+<p>Live search sends keywords to Europe PMC. Offline examples use fictional data.</p></form><div role=status id=status></div></section>
+<main id=result></main>
+<script>
+async function post(url,data){
+ const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ if(!res.ok)throw Error();
+ return res.json()
+}
+function aiPanel(box,q,rows,sample){
+ add(box,'h3','AI synthesis · Local Ollama');
+ add(box,'p','Unverified draft. Check every claim and citation. Only the first 3,600 characters of each abstract are used.');
+ const btn=add(box,'button','Generate AI summary'),note=add(box,'p','');
+ note.style.whiteSpace='pre-wrap';note.setAttribute('role','status');
+ btn.onclick=async()=>{
+ if(location.protocol==='file:'){note.textContent='Launch start.py to enable AI.';return}
+ btn.disabled=true;note.textContent='Reading abstracts locally…';
+ try{
+ const texts=rows.map(r=>(r.abstractText||'').replace(/<[^>]*>/g,' ').trim().slice(0,3600));
+ if(!texts.some(Boolean)){note.textContent='No abstracts available.';return}
+ const {summary,reason}=await post('/summary',{q,texts});
+ note.textContent=summary ? (sample?'FICTIONAL DEMO • ':'')+(reason?'Retry succeeded. First attempt: '+reason+'\n':'')+'Unverified draft • Citation numbers checked, claims not verified.\n'+summary : 'Draft withheld. '+reason+' Review abstracts manually.'
+ }catch{note.textContent='AI unavailable. Start Ollama and run ollama pull llama3.2:3b, then retry.'}
+ finally{btn.disabled=false}
+ }
+}
+
+const el=id=>document.getElementById(id),out=el('result'),msg=el('status');let run=0;
+function add(parent,tag,s){let n=document.createElement(tag);n.textContent=s;parent.append(n);return n}
+function show(question,rows,sample){
+out.replaceChildren();msg.textContent=sample?'Offline demo • All studies and findings below are fictional.':'Europe PMC • '+rows.length+' records returned';
+if(!rows.length){msg.textContent+=' • Try fewer keywords.';return}
+let box=add(out,'section','');add(box,'small',sample?'FICTIONAL EXAMPLE':'LIVE SEARCH');add(box,'h2',question);
+aiPanel(box,question,rows,sample);add(box,'h3','Abstract excerpts');add(box,'p','Extractive summary • The sentences below come directly from abstracts. Check each paper for relevance, bias and limitations. Evidence quality is unassessed.');
+add(box,'h3','Study comparison');
+let table=add(box,'table',''),head=add(table,'tr','');
+for(const h of ['ID','Study','Design signal','Adult population'])add(head,'th',h);
+rows.forEach((r,i)=>{
+const tr=add(table,'tr',''),title=r.title||'',meta=title+' '+(r.pubTypeList?.pubType||[]).join(' ');
+for(const v of [i+1,title,meta.match(/systematic review|meta-analysis|randomi[sz]ed controlled trial|cohort|cross-sectional|preprint/i)?.[0]||'Check abstract',/\badults?\b/i.test(title+' '+r.abstractText)?'Mentioned':'Verify'])add(tr,'td',v);
+let abstract=(r.abstractText||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+let sentences=abstract.split(/(?<=[.!?])\s+/);
+sentences=sentences.filter(x=>x.length>20&&!/registration|registered|NCT\d+|clinicaltrials|https?:/i.test(x));
+let line=sentences.find(s=>/^conclusions?\b/i.test(s)&&s.length>35)||sentences.at(-1);
+add(box,'p','['+(i+1)+'] '+(line||'No suitable excerpt. Read the abstract.'));
+let card=add(out,'article','');add(card,'small','SOURCE '+(i+1)+'  /  '+(r.pubYear||'Undated'));add(card,'h3',r.title||'Untitled');add(card,'p',[r.authorString,r.journalTitle].filter(Boolean).join(' • '));
+if(!sample&&r.source&&r.id){let a=add(card,'a','Check original record ↗');a.href='https://europepmc.org/article/'+encodeURIComponent(r.source)+'/'+encodeURIComponent(r.id);a.target='_blank';a.rel='noopener'}
+if(!sample)add(card,'p','Publication type · '+(r.pubTypeList?.pubType||[]).join(', ')+' • Check study design, population and outcome manually.');
+let d=add(card,'details','');add(d,'summary','Read abstract');add(d,'p',abstract||'Unavailable');
+let label=add(card,'label','Reference check ');let sel=add(label,'select','');['Pending','Supports claim','Unclear','Does not support claim'].forEach(x=>add(sel,'option',x))
+});
+let rev=add(out,'section','');add(rev,'h3','Reviewer notes');let t=add(rev,'textarea','');t.placeholder='Record evidence quality, limitations and review decision';let p=add(rev,'p','');t.oninput=()=>p.textContent=t.value;add(rev,'button','Print / Save PDF').onclick=()=>print();add(rev,'p','Changes last until you start another search or close this page.')
+}
+el('demo').onclick=()=>{run++;show('Does walking improve sleep quality in adults?',[
+{title:'Fictional walking diary study',abstractText:'Participants kept diaries for four weeks. Volunteers reported better sleep, but the study had no comparison group.'},
+{title:'Fictional controlled walking trial',abstractText:'Two groups completed sleep questionnaires. The small trial found no clear difference between groups.'}],true)};
+el('f').onsubmit=async e=>{e.preventDefault();let id=++run,q=el('q').value.trim(),terms=q.toLowerCase().match(/[\p{L}\d]+/gu)?.filter(x=>!('does do can is are the a an of for in on and with what how to'.split(' ').includes(x))).join(' ');out.replaceChildren();if(!terms){msg.textContent='Enter topic keywords.';return}
+if(location.protocol==='file:'){msg.textContent='Run python start.py for live search.';return}
+msg.textContent='Screening Europe PMC records…';
+try{
+const data=await post('/search',{terms:q});
+if(id!==run)return;
+if(data.rows.length)show(q,data.rows,false);
+msg.textContent=data.count+' screened · '+data.rows.length+' shown · '+data.keywords.join(' / ')+(data.rows.length?'':' — Insufficient evidence retrieved. Try fewer keywords.');
+}catch{if(id===run)msg.textContent='Search failed. Check your connection or try shorter keywords.'}}
+</script></html>
